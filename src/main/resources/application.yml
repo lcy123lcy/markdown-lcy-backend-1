@@ -1,0 +1,70 @@
+server:
+  # 与 NestJS 后端（3001）并存，Java 后端固定使用 3002
+  port: ${SERVER_PORT:3002}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: markdown-lcy-backend-java
+  datasource:
+    # 与 backend/prisma 共用同一个 PostgreSQL 库（schema 由 Prisma 拥有）
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/markdown_lcy}
+    username: ${DB_USER:luochenyun}
+    password: ${DB_PASSWORD:}
+    hikari:
+      pool-name: md-java-hikari
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: ${DB_MIN_IDLE:2}
+      connection-timeout: 5000
+  mvc:
+    problemdetails:
+      # 关闭 ProblemDetail，统一由 GlobalExceptionHandler 输出 {statusCode, message}
+      enabled: false
+  jackson:
+    default-property-inclusion: always
+
+mybatis:
+  configuration:
+    # 既有表是 camelCase 列名，禁止自动下划线映射
+    map-underscore-to-camel-case: false
+    default-statement-timeout: 10
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  type-aliases-package: com.lcy.md
+
+app:
+  jwt:
+    # 必须与 backend/.env 的 JWT_SECRET 一致，否则两套后端的令牌无法互认
+    secret: ${JWT_SECRET:dev-secret-change-in-production}
+    access-token-ttl: ${JWT_EXPIRES_IN:15m}
+    refresh-token-ttl: ${REFRESH_EXPIRES_IN:7d}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+  refresh-token-cleanup:
+    # 过期 refresh token 清理（cron，默认每天 03:10）
+    cron: ${REFRESH_CLEANUP_CRON:0 10 3 * * *}
+    enabled: ${REFRESH_CLEANUP_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 只开放健康检查与基本信息，避免参考文档中的 Actuator 全量暴露风险
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.lcy.md: ${LOG_LEVEL_APP:INFO}
+    org.springframework.jdbc.core: WARN
